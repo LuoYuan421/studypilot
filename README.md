@@ -33,6 +33,26 @@ StudyPilot 是一个面向学生和自学者的 AI 学习成长平台。用户�
 | 学习分析 | 数据统计与图表 | 连续学习天数、学科分布、学习时段分析 |
 | AI 助手 | 4 项 AI 能力 | 通用对话、生成学习计划、每日总结、智能建议 |
 
+## 项目截图
+
+### 学习首页
+![学习首页](docs/screenshots/dashboard.png)
+
+### 学习计划
+![学习计划](docs/screenshots/plan-list.png)
+
+### AI 生成学习计划
+![AI生成计划](docs/screenshots/ai-generate-plan.png)
+
+### 学习任务
+![学习任务](docs/screenshots/task-list.png)
+
+### 学习打卡
+![学习打卡](docs/screenshots/checkin.png)
+
+### 学习分析
+![学习分析](docs/screenshots/analytics.png)
+
 ## 技术架构
 
 ```
@@ -214,14 +234,6 @@ study_plan (学习计划)        study_task (学习任务)        study_record (
 | POST | /admin-api/studypilot/ai/generate-plan | AI 生成学习计划 |
 | GET | /admin-api/studypilot/ai/daily-summary | AI 每日总结 |
 | GET | /admin-api/studypilot/ai/advice | AI 智能建议 |
-
-## 面试亮点
-
-- **AI + 学习平台融合**：AI 不是独立按钮，而是贯穿学习计划生成、每日总结、智能建议的完整业务链路
-- **最新技术栈**：Spring Boot 4.1 + Spring AI 2.0 + JDK 25，紧跟技术发展趋势
-- **Spring AI ChatClient 直调**：绕过复杂对话框架，通过 OpenAI 兼容协议直连 DeepSeek 大模型，架构简洁可靠
-- **计划-任务-打卡联动**：计划暂停自动禁用任务操作，打卡自动同步任务状态，前后端双重校验
-- **统一 AI 服务层设计**：通过 AiChatServiceImpl 隔离业务与模型实现，为后续接入 Prompt 管理、知识库等平台能力预留扩展空间
 
 ## License
 
