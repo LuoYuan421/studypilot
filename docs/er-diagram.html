@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudyPilot - 数据库 ER 图</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f7fa;
+            color: #333;
+            padding: 40px 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+            padding: 40px;
+        }
+        h1 {
+            text-align: center;
+            font-size: 28px;
+            margin-bottom: 8px;
+            color: #1a1a2e;
+        }
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 40px;
+            font-size: 14px;
+        }
+        .diagram {
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            gap: 60px;
+            flex-wrap: wrap;
+            margin-bottom: 40px;
+        }
+        .table-card {
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            overflow: hidden;
+            min-width: 300px;
+            max-width: 360px;
+            flex: 1;
+            transition: box-shadow 0.2s;
+        }
+        .table-card:hover {
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+        .table-header {
+            padding: 14px 20px;
+            color: white;
+            font-weight: 700;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .table-header .icon {
+            width: 24px;
+            height: 24px;
+            border-radius: 4px;
+            background: rgba(255,255,255,0.25);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+        }
+        .table-card:nth-child(1) .table-header { background: #4361ee; }
+        .table-card:nth-child(2) .table-header { background: #7209b7; }
+        .table-card:nth-child(3) .table-header { background: #f72585; }
+
+        .table-body {
+            padding: 0;
+        }
+        .field-row {
+            display: flex;
+            padding: 10px 20px;
+            border-bottom: 1px solid #f0f0f0;
+            font-size: 13px;
+            align-items: center;
+        }
+        .field-row:last-child { border-bottom: none; }
+        .field-row:hover { background: #f8f9ff; }
+
+        .field-key {
+            width: 18px;
+            height: 18px;
+            margin-right: 10px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+        }
+        .field-key.pk {
+            color: #e6a817;
+        }
+        .field-key.fk {
+            color: #4361ee;
+        }
+        .field-name {
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+            font-weight: 600;
+            color: #1a1a2e;
+            min-width: 130px;
+        }
+        .field-type {
+            color: #888;
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+            font-size: 12px;
+            min-width: 90px;
+        }
+        .field-comment {
+            color: #666;
+            font-size: 12px;
+            flex: 1;
+        }
+
+        /* Relation arrows */
+        .relations {
+            margin: 30px 0;
+        }
+        .relations h2 {
+            font-size: 18px;
+            margin-bottom: 16px;
+            color: #1a1a2e;
+        }
+        .relation-list {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .relation-item {
+            background: #f0f4ff;
+            border: 1px solid #d0d9f7;
+            border-radius: 8px;
+            padding: 16px 24px;
+            font-size: 14px;
+            flex: 1;
+            min-width: 280px;
+        }
+        .relation-item .arrow {
+            font-size: 20px;
+            color: #4361ee;
+            margin: 0 6px;
+        }
+        .relation-item .label {
+            display: block;
+            margin-top: 6px;
+            font-size: 12px;
+            color: #888;
+        }
+        .mono {
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+            font-weight: 600;
+            color: #4361ee;
+        }
+
+        /* Status definitions */
+        .status-section {
+            margin-top: 30px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 16px;
+        }
+        .status-card {
+            border: 1px solid #e8e8e8;
+            border-radius: 8px;
+            padding: 16px 20px;
+        }
+        .status-card h3 {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 8px;
+        }
+        .status-tag {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            margin: 3px 4px 3px 0;
+            font-weight: 600;
+        }
+        .tag-blue { background: #e8f0fe; color: #4361ee; }
+        .tag-green { background: #e6f9ed; color: #16a34a; }
+        .tag-orange { background: #fff4e5; color: #e67700; }
+        .tag-red { background: #ffe8ec; color: #e63946; }
+        .tag-purple { background: #f3e8ff; color: #7c3aed; }
+        .tag-gray { background: #f0f0f0; color: #666; }
+
+        .footer {
+            margin-top: 40px;
+            text-align: center;
+            color: #aaa;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>StudyPilot 数据库 ER 图</h1>
+        <p class="subtitle">3 张核心业务表 · 逻辑外键关联 · 多租户支持</p>
+
+        <!-- Tables -->
+        <div class="diagram">
+            <!-- study_plan -->
+            <div class="table-card">
+                <div class="table-header">
+                    <span class="icon">P</span>
+                    study_plan（学习计划）
+                </div>
+                <div class="table-body">
+                    <div class="field-row">
+                        <span class="field-key pk">🔑</span>
+                        <span class="field-name">id</span>
+                        <span class="field-type">bigint PK</span>
+                        <span class="field-comment">计划 ID</span>
+                    </div>
+                    <div class="field-row">
+                        <span class="field-key"></span>
+                        <span class="field-name">user_id</span>
+                        <span class="field-type">bigint</span>
+                        <span class="field-comment">用户 ID</span>
+                    </div>
+                    <div class="field-row">
+                        <span class="field-key"></span>
+                        <span class="field-name">name</span>
+                        <span class="field-type">varchar(255)</span>
+                        <span class="field-comment">计划名称</span>
+                    </div>
+                    <div class="field-row">
+                        <span class="field-key"></span>
+                        <span class="field-name">description</span>
+                        <span class="field-type">varchar(1024)</span>
+                        <span class="field-comment">计划描述</span>
+                    </div>
+                    <div class="field-row">
+                        <span class="field-key"></span>
+                        <span class="field-name">subject</span>
+                        <span class="field-type">varchar(128)</span>
+                        <span class="field-comment">目标学科</span>
+                    </div>
+                    <div class="field-row">
+                        <span class="field-key"></span>
+                        <span class="field-name">start_time</span>
+                        <span class="field-type">datetime</span>
+                        <span class="field-comment">开始时间</span>
+                    </div>
+                    <div class="field-row">
+                        <span class="field-key"></span>
+                        <span class="field-name">end_time</span>
+                        <span class="field-type">datetime</span>
+                        <span class="field-comment">结束时间</span>
+                    </div>
+                    <div class="field-row">
+                        <span class="field-key"></span>
+                        <span class="field-name">status</span>
+                        <span class="field-type">tinyint</span>
+                        <span class="field-comment">状态（0待开始/1进行中/2已完成/3暂停）</span>
+                    </div>
+                    <div class="field-row">
+                        <span class="field-key"></span>
+                        <span class="field-name">tenant_id</span>
+                        <span class="field-type">bigint</span>
+                        <span class="field-comment">租户 ID</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- study_task -->
+            <div class="table-card">
+                <div class="table-header">
+                    <span class="icon">T</span>
+                    study_task（学习任务）
+                </div>
+                <div class="table-body">
+                    <div class="field-row">
+                        <span class="field-key pk">🔑</span>
+                        <span class="field-name">id</span>
+                        <span class="field-type">bigint PK</span>
+                        <span class="field-comment">任务 ID</span>
+                    </div>
+                    <div class="field-row">
+                        <span class="field-key"></span>
+                        <span class="field-name">user_id</span>
+                        <span class="field-type">bigint</span>
+                        <span class="field-comment">用户 ID</span>
+                    </div>
+                    <div class="field-row">
+                        <span class="field-key fk">🔗</span>
+                        <span class="field-name">plan_id</span>
+                        <span class="field-type">bigint FK</span>
+                        <span class="field-comment">所属计划 ID → study_plan.id</span>
+                    </div>
+                    <div class="field-row">
+                        <span class="field-key"></span>
+                        <span class="field-name">name</span>
+                        <span class="field-type">varchar(255)</span>
+                        <span class="field-comment">任务名称</span>
+                    </div>
+                    <div class="field-row">
+                        <span class="field-key"></span>
+                        <span class="field-name">description</span>
+                        <span class="field-type">varchar(1024)</span>
+                        <span class="field-comment">任务描述</span>
+                    </div>
+                    <div class="field-row">
+                        <span class="field-key"></span>
+                        <span class="field-name">planned_duration</span>
+                        <span class="field-type">int</span>
+                        <span class="field-comment">计划时长（分钟）</span>
+                    </div>
+                    <div class="field-row">
+                        <span class="field-key"></span>
+                        <span class="field-name">actual_duration</span>
+                        <span class="field-type">int</span>
+                        <span class="field-comment">实际时长（分钟）</span>
+                    </div>
+                    <div class="field-row">
+                        <span class="field-key"></span>
+                        <span class="field-name">status</span>
+                        <span class="field-type">tinyint</span>
+                        <span class="field-comment">状态（0待完成/1进行中/2已完成）</span>
+                    </div>
+                    <div class="field-row">
+                        <span class="field-key"></span>
+                        <span class="field-name">planned_end_time</span>
+                        <span class="field-type">datetime</span>
+                        <span class="field-comment">计划完成时间</span>
+                    </div>
+                    <div class="field-row">
+                        <span class="field-key"></span>
+                        <span class="field-name">tenant_id</span>
+                        <span class="field-type">bigint</span>
+                        <span class="field-comment">租户 ID</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- study_record -->
+            <div class="table-card">
+                <div class="table-header">
+                    <span class="icon">R</span>
+                    study_record（学习记录）
+                </div>
+                <div class="table-body">
+                    <div class="field-row">
+                        <span class="field-key pk">🔑</span>
+                        <span class="field-name">id</span>
+                        <span class="field-type">bigint PK</span>
+                        <span class="field-comment">记录 ID</span>
+                    </div>
+                    <div class="field-row">
+                        <span class="field-key"></span>
+                        <span class="field-name">user_id</span>
+                        <span class="field-type">bigint</span>
+                        <span class="field-comment">用户 ID</span>
+                    </div>
+                    <div class="field-row">
+                        <span class="field-key fk">🔗</span>
+                        <span class="field-name">task_id</span>
+                        <span class="field-type">bigint FK</span>
+                        <span class="field-comment">任务 ID → study_task.id</span>
+                    </div>
+                    <div class="field-row">
+                        <span class="field-key"></span>
+                        <span class="field-name">task_name</span>
+                        <span class="field-type">varchar(100)</span>
+                        <span class="field-comment">任务名（快照，改名不影响历史）</span>
+                    </div>
+                    <div class="field-row">
+                        <span class="field-key"></span>
+                        <span class="field-name">duration</span>
+                        <span class="field-type">int</span>
+                        <span class="field-comment">学习时长（分钟）</span>
+                    </div>
+                    <div class="field-row">
+                        <span class="field-key"></span>
+                        <span class="field-name">content</span>
+                        <span class="field-type">varchar(1024)</span>
+                        <span class="field-comment">学习内容</span>
+                    </div>
+                    <div class="field-row">
+                        <span class="field-key"></span>
+                        <span class="field-name">satisfaction</span>
+                        <span class="field-type">tinyint</span>
+                        <span class="field-comment">满意度（1-5）</span>
+                    </div>
+                    <div class="field-row">
+                        <span class="field-key"></span>
+                        <span class="field-name">tenant_id</span>
+                        <span class="field-type">bigint</span>
+                        <span class="field-comment">租户 ID</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Relations -->
+        <div class="relations">
+            <h2>关联关系</h2>
+            <div class="relation-list">
+                <div class="relation-item">
+                    <span class="mono">study_plan</span>
+                    <span class="arrow">1 ──→ N</span>
+                    <span class="mono">study_task</span>
+                    <span class="label">通过 study_task.plan_id → study_plan.id 关联，一个计划包含多个任务</span>
+                </div>
+                <div class="relation-item">
+                    <span class="mono">study_task</span>
+                    <span class="arrow">1 ──→ N</span>
+                    <span class="mono">study_record</span>
+                    <span class="label">通过 study_record.task_id → study_task.id 关联，一个任务可有多条打卡记录</span>
+                </div>
+                <div class="relation-item">
+                    <span class="mono">study_record.task_name</span>
+                    <span class="arrow">快照冗余</span>
+                    <span class="label">冗余存储任务名，避免 JOIN 查询；任务改名不影响历史记录展示</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Status -->
+        <div class="status-section">
+            <div class="status-card">
+                <h3>study_plan.status 计划状态</h3>
+                <span class="status-tag tag-blue">0 待开始</span>
+                <span class="status-tag tag-green">1 进行中</span>
+                <span class="status-tag tag-orange">2 已完成</span>
+                <span class="status-tag tag-purple">3 已暂停</span>
+            </div>
+            <div class="status-card">
+                <h3>study_task.status 任务状态</h3>
+                <span class="status-tag tag-blue">0 待完成</span>
+                <span class="status-tag tag-green">1 进行中</span>
+                <span class="status-tag tag-orange">2 已完成</span>
+            </div>
+            <div class="status-card">
+                <h3>业务规则：计划状态 → 任务操作</h3>
+                <span class="status-tag tag-green">进行中 → 可打卡</span>
+                <span class="status-tag tag-purple">已暂停 → 禁用打卡</span>
+                <span class="status-tag tag-gray">已完成 → 禁用打卡</span>
+            </div>
+            <div class="status-card">
+                <h3>设计要点</h3>
+                <p style="font-size:12px;color:#555;line-height:1.6;">
+                    逻辑外键（无 FOREIGN KEY 约索引约束）<br>
+                    全表支持多租户（tenant_id）<br>
+                    task_name 快照防止改名影响历史
+                </p>
+            </div>
+        </div>
+
+        <div class="footer">StudyPilot AI 学习成长平台 · 数据库设计文档</div>
+    </div>
+</body>
+</html>

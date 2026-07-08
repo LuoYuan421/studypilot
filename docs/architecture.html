@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudyPilot - 系统架构图</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f7fa;
+            color: #333;
+            padding: 40px 20px;
+        }
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+            padding: 40px;
+        }
+        h1 {
+            text-align: center;
+            font-size: 28px;
+            margin-bottom: 8px;
+            color: #1a1a2e;
+        }
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 40px;
+            font-size: 14px;
+        }
+
+        /* Architecture layers */
+        .arch-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+            margin: 30px 0;
+        }
+
+        .arch-layer {
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 20px 24px;
+            position: relative;
+            background: white;
+        }
+        .arch-layer:not(:last-child) {
+            border-bottom-left-radius: 0;
+            border-bottom-right-radius: 0;
+            border-bottom: none;
+        }
+        .arch-layer:not(:first-child) {
+            border-top-left-radius: 0;
+            border-top-right-radius: 0;
+        }
+        .arch-layer:first-child { border-radius: 10px 10px 0 0; }
+        .arch-layer:last-child { border-radius: 0 0 10px 10px; }
+
+        .layer-label {
+            position: absolute;
+            left: -1px;
+            top: -1px;
+            padding: 4px 14px;
+            font-size: 11px;
+            font-weight: 700;
+            color: white;
+            border-radius: 10px 0 8px 0;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .layer-content {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            align-items: stretch;
+            padding-top: 8px;
+        }
+
+        .layer-block {
+            border: 1px solid #e8e8e8;
+            border-radius: 8px;
+            padding: 14px 18px;
+            flex: 1;
+            min-width: 140px;
+            text-align: center;
+            background: #fafbfc;
+        }
+        .layer-block .block-title {
+            font-weight: 700;
+            font-size: 14px;
+            margin-bottom: 4px;
+        }
+        .layer-block .block-desc {
+            font-size: 11px;
+            color: #888;
+            line-height: 1.5;
+        }
+        .layer-block.highlight {
+            border-color: #4361ee;
+            background: #f0f4ff;
+        }
+        .layer-block.ai-highlight {
+            border-color: #7209b7;
+            background: #faf0ff;
+        }
+
+        /* Colors */
+        .bg-blue { background: #4361ee; }
+        .bg-purple { background: #7209b7; }
+        .bg-green { background: #16a34a; }
+        .bg-orange { background: #e67700; }
+        .bg-red { background: #e63946; }
+        .bg-gray { background: #64748b; }
+        .bg-teal { background: #0891b2; }
+
+        /* Arrow between layers */
+        .layer-arrow {
+            text-align: center;
+            padding: 6px 0;
+            color: #bbb;
+            font-size: 22px;
+            background: white;
+            border-left: 2px solid #e0e0e0;
+            border-right: 2px solid #e0e0e0;
+        }
+
+        /* AI Detail */
+        .ai-detail {
+            margin-top: 40px;
+            padding: 24px;
+            background: #faf0ff;
+            border: 2px solid #d8b4fe;
+            border-radius: 10px;
+        }
+        .ai-detail h2 {
+            font-size: 18px;
+            color: #7209b7;
+            margin-bottom: 16px;
+        }
+        .ai-flow {
+            display: flex;
+            align-items: center;
+            gap: 0;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .ai-step {
+            background: white;
+            border: 2px solid #7209b7;
+            border-radius: 8px;
+            padding: 10px 16px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #7209b7;
+            text-align: center;
+            min-width: 100px;
+        }
+        .ai-arrow {
+            color: #7209b7;
+            font-size: 18px;
+            padding: 0 4px;
+        }
+
+        /* Feature grid */
+        .features {
+            margin-top: 40px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 16px;
+        }
+        .feature-card {
+            border: 1px solid #e8e8e8;
+            border-radius: 8px;
+            padding: 20px;
+        }
+        .feature-card h3 {
+            font-size: 15px;
+            margin-bottom: 6px;
+            color: #1a1a2e;
+        }
+        .feature-card p {
+            font-size: 12px;
+            color: #666;
+            line-height: 1.6;
+        }
+        .feature-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            margin-bottom: 10px;
+            color: white;
+        }
+
+        .footer {
+            margin-top: 40px;
+            text-align: center;
+            color: #aaa;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>StudyPilot 系统架构图</h1>
+        <p class="subtitle">Spring Boot 4.1 + Spring AI 2.0 + Vue 3 · 基于 RuoYi-Vue-Pro 二次开发</p>
+
+        <div class="arch-stack">
+            <!-- Layer 1: Frontend -->
+            <div class="arch-layer">
+                <div class="layer-label bg-blue">前端层</div>
+                <div class="layer-content">
+                    <div class="layer-block highlight">
+                        <div class="block-title">Vue 3 + TypeScript</div>
+                        <div class="block-desc">Composition API<br>响应式数据管理</div>
+                    </div>
+                    <div class="layer-block">
+                        <div class="block-title">Element Plus</div>
+                        <div class="block-desc">UI 组件库<br>表格、表单、对话框</div>
+                    </div>
+                    <div class="layer-block">
+                        <div class="block-title">ECharts</div>
+                        <div class="block-desc">数据可视化<br>学习趋势/学科分布图</div>
+                    </div>
+                    <div class="layer-block">
+                        <div class="block-title">Axios</div>
+                        <div class="block-desc">HTTP 客户端<br>封装 API 调用层</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="layer-arrow">▼ RESTful JSON API ▼</div>
+
+            <!-- Layer 2: Backend Controller -->
+            <div class="arch-layer">
+                <div class="layer-label bg-green">控制器层</div>
+                <div class="layer-content">
+                    <div class="layer-block">
+                        <div class="block-title">StudyPlanController</div>
+                        <div class="block-desc">学习计划 CRUD<br>状态管理</div>
+                    </div>
+                    <div class="layer-block">
+                        <div class="block-title">StudyTaskController</div>
+                        <div class="block-desc">学习任务 CRUD<br>计划联动</div>
+                    </div>
+                    <div class="layer-block">
+                        <div class="block-title">StudyRecordController</div>
+                        <div class="block-desc">学习打卡<br>任务状态同步</div>
+                    </div>
+                    <div class="layer-block">
+                        <div class="block-title">StudyStatisticsController</div>
+                        <div class="block-desc">数据统计<br>连续天数/学科分布</div>
+                    </div>
+                    <div class="layer-block ai-highlight">
+                        <div class="block-title">AiChatController</div>
+                        <div class="block-desc">AI 接口入口<br>4 个 AI 端点</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="layer-arrow">▼ Service 调用 ▼</div>
+
+            <!-- Layer 3: Service -->
+            <div class="arch-layer">
+                <div class="layer-label bg-purple">业务逻辑层</div>
+                <div class="layer-content">
+                    <div class="layer-block">
+                        <div class="block-title">StudyPlanService</div>
+                        <div class="block-desc">计划 CRUD<br>暂停/恢复/完成</div>
+                    </div>
+                    <div class="layer-block">
+                        <div class="block-title">StudyTaskService</div>
+                        <div class="block-desc">任务管理<br>计划状态校验</div>
+                    </div>
+                    <div class="layer-block">
+                        <div class="block-title">StudyRecordService</div>
+                        <div class="block-desc">打卡记录<br>任务状态同步</div>
+                    </div>
+                    <div class="layer-block">
+                        <div class="block-title">StudyStatisticsService</div>
+                        <div class="block-desc">统计分析<br>真实数据聚合</div>
+                    </div>
+                    <div class="layer-block ai-highlight">
+                        <div class="block-title">AiChatService</div>
+                        <div class="block-desc">AI 统一服务层<br>Prompt 构建 + 结果解析</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="layer-arrow">▼ ChatClient 调用 ▼</div>
+
+            <!-- Layer 4: Spring AI -->
+            <div class="arch-layer">
+                <div class="layer-label bg-purple">AI 框架层</div>
+                <div class="layer-content">
+                    <div class="layer-block ai-highlight">
+                        <div class="block-title">Spring AI ChatClient</div>
+                        <div class="block-desc">.prompt().system().user().call().content()<br>Spring AI 2.0 官方 API</div>
+                    </div>
+                    <div class="layer-block">
+                        <div class="block-title">OpenAiChatModel</div>
+                        <div class="block-desc">@Qualifier("openAiChatModel")<br>Spring Boot 自动配置</div>
+                    </div>
+                    <div class="layer-block">
+                        <div class="block-title">application-local.yaml</div>
+                        <div class="block-desc">spring.ai.openai.*<br>API Key + Base URL 配置</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="layer-arrow">▼ HTTPS / OpenAI 兼容协议 ▼</div>
+
+            <!-- Layer 5: External AI -->
+            <div class="arch-layer" style="border-color: #d8b4fe;">
+                <div class="layer-label bg-red">外部 AI 服务</div>
+                <div class="layer-content">
+                    <div class="layer-block ai-highlight" style="flex:2;">
+                        <div class="block-title" style="font-size:16px;">SiliconFlow（硅基流动）</div>
+                        <div class="block-desc">https://api.siliconflow.cn<br>OpenAI 兼容 API 接口</div>
+                    </div>
+                    <div class="layer-block ai-highlight" style="flex:2;">
+                        <div class="block-title" style="font-size:16px;">DeepSeek V4 Flash</div>
+                        <div class="block-desc">deepseek-ai/DeepSeek-V4-Flash<br>大语言模型推理服务</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- AI Call Flow -->
+        <div class="ai-detail">
+            <h2>AI 调用链路（AiChatServiceImpl 核心流程）</h2>
+            <div class="ai-flow">
+                <div class="ai-step">前端请求<br><small>Axios POST/GET</small></div>
+                <span class="ai-arrow">→</span>
+                <div class="ai-step">AiChatController<br><small>参数校验</small></div>
+                <span class="ai-arrow">→</span>
+                <div class="ai-step">AiChatServiceImpl<br><small>Prompt 构建</small></div>
+                <span class="ai-arrow">→</span>
+                <div class="ai-step">ChatClient<br><small>.prompt()链式调用</small></div>
+                <span class="ai-arrow">→</span>
+                <div class="ai-step">SiliconFlow<br><small>HTTPS 请求</small></div>
+                <span class="ai-arrow">→</span>
+                <div class="ai-step">DeepSeek V4<br><small>模型推理</small></div>
+            </div>
+            <div style="margin-top:16px; font-size:13px; color:#555; line-height:1.8;">
+                <strong>4 个 AI 方法：</strong>
+                <code style="background:#f0e6ff;padding:2px 6px;border-radius:4px;font-size:12px;">chat()</code> 通用对话 ·
+                <code style="background:#f0e6ff;padding:2px 6px;border-radius:4px;font-size:12px;">generateStudyPlan()</code> 生成学习计划（JSON 解析） ·
+                <code style="background:#f0e6ff;padding:2px 6px;border-radius:4px;font-size:12px;">generateDailySummary()</code> 每日总结（查询数据库构建上下文） ·
+                <code style="background:#f0e6ff;padding:2px 6px;border-radius:4px;font-size:12px;">getStudyAdvice()</code> 智能建议（统计分析后给 Prompt）
+            </div>
+        </div>
+
+        <!-- Features -->
+        <div class="features">
+            <div class="feature-card">
+                <div class="feature-icon bg-blue">M</div>
+                <h3>Spring Boot 4.1</h3>
+                <p>最新 LTS 版本，GraalVM 原生编译支持，虚拟线程，现代化 Java 开发体验</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon bg-purple">A</div>
+                <h3>Spring AI 2.0</h3>
+                <p>ChatClient 直调大模型，OpenAI 兼容协议，统一 AI 服务层架构，为 Prompt 管理预留扩展点</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon bg-green">R</div>
+                <h3>RuoYi-Vue-Pro</h3>
+                <p>企业级快速开发平台，完整的权限管理、多租户支持、代码生成器，专注业务开发</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon bg-orange">D</div>
+                <h3>DeepSeek V4 Flash</h3>
+                <p>国产高性能大语言模型，通过硅基流动平台调用，低延迟、高质量中文理解与生成</p>
+            </div>
+        </div>
+
+        <div class="footer">StudyPilot AI 学习成长平台 · 系统架构文档</div>
+    </div>
+</body>
+</html>
