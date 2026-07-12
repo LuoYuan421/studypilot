@@ -22,33 +22,20 @@ import java.time.LocalDateTime;
 public class StudyPlanDO extends BaseDO {
 
     @TableId
+    //定义id
     private Long id;
-    /**
-     * 用户ID
-     */
+    //定义用户id
     private Long userId;
-    /**
-     * 计划名称
-     */
+    //定义计划名称
     private String name;
-    /**
-     * 计划描述
-     */
+   //定义计划描述
     private String description;
-    /**
-     * 目标学科/领域
-     */
+   //定义计划主题
     private String subject;
-    /**
-     * 计划开始时间
-     */
+    //定义计划开始时间
     private LocalDateTime startTime;
-    /**
-     * 计划结束时间
-     */
+  //定义计划结束时间
     private LocalDateTime endTime;
-    /**
-     * 状态：0-进行中，1-已完成，2-已暂停
-     */
+    //定义计划状态
     private Integer status;
 }

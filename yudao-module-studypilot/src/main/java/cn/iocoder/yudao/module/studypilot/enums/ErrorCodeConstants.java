@@ -20,4 +20,10 @@ public interface ErrorCodeConstants {
 
     // ========== AI 相关 1-001-004-000 ==========
     ErrorCode AI_CHAT_FAILED = new ErrorCode(1_001_004_000, "AI对话失败");
+
+    // ========== RAG 知识库 1-001-005-000 ==========
+    ErrorCode KNOWLEDGE_EMBEDDING_MODEL_NOT_CONFIGURED = new ErrorCode(1_001_005_000,
+            "未配置向量模型，请先到 AI → 模型管理 启用一个向量模型（Embedding）");
+    ErrorCode KNOWLEDGE_DOCUMENT_FILE_READ_FAIL = new ErrorCode(1_001_005_001, "文件内容读取失败，请确认文件格式正确");
+    ErrorCode KNOWLEDGE_DOCUMENT_FILE_EMPTY = new ErrorCode(1_001_005_002, "上传文件内容为空");
 }

@@ -34,6 +34,7 @@ public class StudyPlanController {
 
     @PutMapping("/update")
     @Operation(summary = "更新学习计划")
+    @PreAuthorize("@ss.hasPermission('studypilot:study-plan:update')")
     public CommonResult<Boolean> updatePlan(@Valid @RequestBody StudyPlanUpdateReqVO reqVO) {
         studyPlanService.updatePlan(reqVO);
         return success(true);

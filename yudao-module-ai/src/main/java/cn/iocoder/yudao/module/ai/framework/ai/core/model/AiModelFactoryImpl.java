@@ -262,13 +262,55 @@ public class AiModelFactoryImpl implements AiModelFactory {
     public EmbeddingModel getOrCreateEmbeddingModel(AiPlatformEnum platform, String rawApiKey, String rawUrl, String model) {
         final String apiKey = resolveSpringPlaceholders(rawApiKey);
         final String url = resolveSpringPlaceholders(rawUrl);
-        String cacheKey = buildClientCacheKey(EmbeddingModel.class, platform, apiKey, url, model);
+
+        // 对于 OpenAI 兼容平台（OpenAI / DeepSeek / SiliconFlow），如果数据库中的 URL 是默认的 api.openai.com
+        // 或 DB URL 缺少 /v1 路径前缀（如 SiliconFlow 的 https://api.siliconflow.cn），
+        // 则使用 application.yaml 中 spring.ai.openai.base-url 的配置（本地已配为 https://api.siliconflow.cn/v1）。
+        // 同时模型名也优先使用 yaml 配置，确保 Embedding API 调用成功。
+        String effectiveUrl = url;
+        String effectiveApiKey = apiKey;
+        String effectiveModel = model;
+        if (platform == AiPlatformEnum.OPENAI || platform == AiPlatformEnum.SILICON_FLOW || platform == AiPlatformEnum.DEEP_SEEK) {
+            // 检查：DB URL 为空 / 默认 OpenAI 地址 / 缺少 /v1 路径前缀
+            boolean useConfigUrl = StrUtil.isEmpty(effectiveUrl)
+                    || effectiveUrl.contains("api.openai.com")
+                    || (platform == AiPlatformEnum.SILICON_FLOW && !effectiveUrl.contains("/v1"));
+            if (useConfigUrl) {
+                String configUrl = SpringUtil.getProperty("spring.ai.openai.base-url");
+                if (StrUtil.isNotEmpty(configUrl) && !configUrl.contains("api.openai.com")) {
+                    effectiveUrl = configUrl;
+                    String configApiKey = SpringUtil.getProperty("spring.ai.openai.api-key");
+                    if (StrUtil.isNotEmpty(configApiKey)) {
+                        effectiveApiKey = configApiKey;
+                    }
+                    // 当 URL 被覆盖为第三方代理（如 SiliconFlow）时，原始 embedding 模型名可能不兼容。
+                    // 优先使用 yaml 中 spring.ai.openai.embedding.options.model 配置的模型名，
+                    // 未配置时对 OpenAI 原生模型名（text-embedding-*）自动切换为 BAAI/bge-m3；
+                    // SiliconFlow 也默认使用 BAAI/bge-m3（已验证可用的多语言 Embedding 模型）。
+                    String configEmbeddingModel = SpringUtil.getProperty("spring.ai.openai.embedding.options.model");
+                    if (StrUtil.isNotEmpty(configEmbeddingModel)) {
+                        effectiveModel = configEmbeddingModel;
+                    } else if (StrUtil.isEmpty(effectiveModel)
+                            || effectiveModel.startsWith("text-embedding")
+                            || platform == AiPlatformEnum.SILICON_FLOW) {
+                        effectiveModel = "BAAI/bge-m3";
+                    }
+                }
+            }
+        }
+
+        final String finalUrl = effectiveUrl;
+        final String finalApiKey = effectiveApiKey;
+        final String finalModel = effectiveModel;
+        String cacheKey = buildClientCacheKey(EmbeddingModel.class, platform, finalApiKey, finalUrl, finalModel);
         return Singleton.get(cacheKey, (Func0<EmbeddingModel>) () -> {
             switch (platform) {
                 case TONG_YI:
-                    return buildTongYiEmbeddingModel(apiKey, model);
+                    return buildTongYiEmbeddingModel(finalApiKey, model);
                 case OPENAI:
-                    return buildOpenAiEmbeddingModel(apiKey, url, model);
+                case DEEP_SEEK:
+                case SILICON_FLOW:
+                    return buildOpenAiEmbeddingModel(finalApiKey, finalUrl, finalModel);
                 case AZURE_OPENAI:
                     return buildAzureOpenAiEmbeddingModel(apiKey, url, model);
                 case OLLAMA:

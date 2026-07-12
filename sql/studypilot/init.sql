@@ -1,4 +1,13 @@
--- StudyPilot AI学习成长平台 数据库初始化脚本
+-- StudyPilot AI学习成长平台 业务表初始化脚本
+--
+-- 执行顺序（基于 ruoyi-vue-pro.sql 已有基础表）：
+--   1. sql/mysql/ruoyi-vue-pro.sql           ← 平台基础表（system_xxx）
+--   2. sql/studypilot/ai-module-init.sql      ← AI 模块表（ai_xxx）
+--   3. sql/studypilot/init.sql                ← StudyPilot 业务表（study_xxx） ← 本文件
+--   4. sql/studypilot/ai-seed-data.sql        ← AI 种子数据（API Key + 模型）
+--   5. sql/studypilot/menu.sql                ← StudyPilot 菜单
+--   6. sql/studypilot/rag-menu.sql            ← RAG 知识库问答菜单（可选）
+--   7. sql/studypilot/update-record-taskname.sql  ← 学习记录表升级（可选）
 
 CREATE TABLE IF NOT EXISTS `study_plan` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '计划ID',

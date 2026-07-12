@@ -209,46 +209,44 @@ public class AiChatServiceImpl implements AiChatService {
 
     /**
      * 解析AI返回的学习计划JSON
+     * 使用 Jackson 解析，比正则更健壮
      */
     private Map<String, Object> parseStudyPlanResponse(String response) {
         Map<String, Object> result = new HashMap<>();
 
-        // 提取JSON部分
+        // 提取JSON部分（去除 ```json ... ``` 标记）
         String json = response;
-        // 尝试提取```json ... ```中的内容
         Pattern pattern = Pattern.compile("```json\\s*(\\{.*?})\\s*```", Pattern.DOTALL);
         Matcher matcher = pattern.matcher(response);
         if (matcher.find()) {
             json = matcher.group(1);
         }
 
-        // 简单解析JSON（不用引入额外依赖，手动解析关键字段）
+        // 使用 Jackson 解析
         try {
-            // 提取planName
-            Pattern namePattern = Pattern.compile("\"planName\"\\s*:\\s*\"(.*?)\"");
-            Matcher nameMatcher = namePattern.matcher(json);
-            if (nameMatcher.find()) {
-                result.put("planName", nameMatcher.group(1));
+            Map<String, Object> parsed = cn.iocoder.yudao.framework.common.util.json.JsonUtils.parseMap(json);
+            if (parsed == null) {
+                result.put("rawResponse", response);
+                return result;
             }
 
-            // 提取tasks数组
-            Pattern tasksPattern = Pattern.compile("\"tasks\"\\s*:\\s*\\[(.*?)\\]", Pattern.DOTALL);
-            Matcher tasksMatcher = tasksPattern.matcher(json);
-            if (tasksMatcher.find()) {
-                String tasksJson = tasksMatcher.group(1);
-                List<Map<String, Object>> tasks = new ArrayList<>();
+            // 提取 planName
+            if (parsed.get("planName") instanceof String planName) {
+                result.put("planName", planName);
+            }
 
-                // 提取每个任务
-                Pattern taskPattern = Pattern.compile("\\{[^}]*\\}");
-                Matcher taskMatcher = taskPattern.matcher(tasksJson);
-                while (taskMatcher.find()) {
-                    String taskStr = taskMatcher.group();
-                    Map<String, Object> task = new HashMap<>();
-                    task.put("name", extractJsonString(taskStr, "name"));
-                    task.put("description", extractJsonString(taskStr, "description"));
-                    task.put("duration", extractJsonInt(taskStr, "duration"));
-                    task.put("dayIndex", extractJsonInt(taskStr, "dayIndex"));
-                    tasks.add(task);
+            // 提取 tasks 数组
+            if (parsed.get("tasks") instanceof List<?> taskList) {
+                List<Map<String, Object>> tasks = new ArrayList<>();
+                for (Object item : taskList) {
+                    if (item instanceof Map<?, ?> taskMap) {
+                        Map<String, Object> task = new HashMap<>();
+                        task.put("name", taskMap.getOrDefault("name", ""));
+                        task.put("description", taskMap.getOrDefault("description", ""));
+                        task.put("duration", taskMap.getOrDefault("duration", 0));
+                        task.put("dayIndex", taskMap.getOrDefault("dayIndex", 0));
+                        tasks.add(task);
+                    }
                 }
                 result.put("tasks", tasks);
             }
@@ -260,15 +258,4 @@ public class AiChatServiceImpl implements AiChatService {
         return result;
     }
 
-    private String extractJsonString(String json, String key) {
-        Pattern p = Pattern.compile("\"" + key + "\"\\s*:\\s*\"(.*?)\"");
-        Matcher m = p.matcher(json);
-        return m.find() ? m.group(1) : "";
-    }
-
-    private int extractJsonInt(String json, String key) {
-        Pattern p = Pattern.compile("\"" + key + "\"\\s*:\\s*(\\d+)");
-        Matcher m = p.matcher(json);
-        return m.find() ? Integer.parseInt(m.group(1)) : 0;
-    }
 }

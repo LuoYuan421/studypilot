@@ -3,6 +3,8 @@ package cn.iocoder.yudao.module.studypilot.controller.admin.study.vo;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
+import java.time.LocalDateTime;
+
 /**
  * 学习计划更新 Request VO
  */
@@ -17,4 +19,8 @@ public class StudyPlanUpdateReqVO {
     private String description;
 
     private String subject;
+
+    private LocalDateTime startTime;
+
+    private LocalDateTime endTime;
 }
