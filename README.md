@@ -202,22 +202,33 @@ StudyPilot 集成了 AI 能力，全部基于 Spring AI 调用 SiliconFlow 大�
 
 ### RAG 知识库问答
 
-StudyPilot 集成了 RAG（检索增强生成）能力，支持上传文档创建知识库，基于文档内容进行智能问答：
+StudyPilot 集成了 RAG（检索增强生成）能力，支持上传文档创建知识库，基于文档内容进行智能问答。
 
-| RAG 接口 | 功能 | 实现方式 |
-|----------|------|---------|
+**功能特性：**
+- 📚 创建/删除知识库，支持多知识库管理
+- 📄 上传 PDF、TXT、DOC、DOCX、MD 格式文档
+- 🔍 智能文本切片与向量化存储
+- 💬 基于文档内容的流式问答（SSE 逐字显示）
+- 🎯 精准检索相关文档片段作为上下文
+
+**技术实现：**
+- **向量化模型：** BAAI/bge-large-zh-v1.5（中文文本向量化）
+- **向量数据库：** Milvus（通过 Spring AI VectorStore 集成）
+- **文档解析：** Apache Tika（支持多格式文档解析）
+- **流式输出：** SSE（Server-Sent Events）实现实时问答
+
+**RAG 接口：**
+
+| 接口 | 功能 | 说明 |
+|------|------|------|
 | POST /rag/create | 创建知识库 | 创建向量数据库集合 |
 | DELETE /rag/delete | 删除知识库 | 删除集合及所有文档 |
 | POST /rag/document/upload | 上传文档 | Tika 解析 → 文本切片 → Embedding 向量化 → 存入 Milvus |
 | DELETE /rag/document/delete | 删除文档 | 删除文档及其向量数据 |
 | POST /rag/chat-stream | 流式问答 | 向量检索 → 构建上下文 → LLM 流式生成（SSE） |
 
-**支持的文档格式：** PDF、TXT、DOC、DOCX、MD
-
-**技术特点：**
-- 使用 BAAI/bge-large-zh-v1.5 进行中文文本向量化
-- SSE 流式输出，逐字显示答案
-- 异常处理完善，超时配置合理
+**使用流程：**
+1. 创建知识库 → 2. 上传文档（自动索引） → 3. 输入问题 → 4. AI 基于文档内容回答
 
 ## 数据库设计
 
