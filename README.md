@@ -32,6 +32,7 @@ StudyPilot 是一个面向学生和自学者的 AI 学习成长平台。用户�
 | 学习打卡 | 打卡 + 任务状态同步 | 打卡后自动更新任务为已完成 |
 | 学习分析 | 数据统计与图表 | 连续学习天数、学科分布、学习时段分析 |
 | AI 助手 | 4 项 AI 能力 | 通用对话、生成学习计划、每日总结、智能建议 |
+| 知识库问答 | RAG 检索增强生成 | 上传文档创建知识库，基于文档内容进行智能问答 |
 
 ## 项目截图
 
@@ -52,6 +53,9 @@ StudyPilot 是一个面向学生和自学者的 AI 学习成长平台。用户�
 
 ### 学习分析
 ![学习分析](docs/screenshots/analytics.png)
+
+### 知识库问答（RAG）
+![知识库问答](docs/screenshots/rag-knowledge-base.png)
 
 ## 技术架构
 
@@ -86,6 +90,7 @@ StudyPilot 是一个面向学生和自学者的 AI 学习成长平台。用户�
 | 后端框架 | Spring Boot | 4.1.0 |
 | AI 框架 | Spring AI | 2.0 |
 | 大语言模型 | DeepSeek V4 Flash (via SiliconFlow) | - |
+| Embedding 模型 | BAAI/bge-large-zh-v1.5 (via SiliconFlow) | - |
 | JDK | OpenJDK | 25 |
 | 前端框架 | Vue 3 + TypeScript | - |
 | UI 组件库 | Element Plus | - |
@@ -103,9 +108,11 @@ ruoyi-vue-pro-jdk25/
 │   ├── src/main/java/.../studypilot/
 │   │   ├── controller/admin/         # REST 接口
 │   │   │   ├── ai/                   # AI 对话控制器
+│   │   │   ├── rag/                  # RAG 知识库控制器
 │   │   │   └── study/                # 学习业务控制器
 │   │   ├── service/                  # 业务逻辑层
 │   │   │   ├── ai/                   # AI 服务（Spring AI ChatClient）
+│   │   │   ├── rag/                  # RAG 服务（知识库/文档/向量检索）
 │   │   │   └── study/                # 学习服务（计划/任务/记录/统计）
 │   │   ├── dal/                      # 数据访问层
 │   │   └── enums/                    # 错误码定义
@@ -116,7 +123,8 @@ ruoyi-vue-pro-jdk25/
 │       ├── plan/                    # 学习计划
 │       ├── task/                    # 学习任务
 │       ├── record/                  # 学习打卡
-│       └── statistics/              # 学习分析
+│       ├── statistics/              # 学习分析
+│       └── rag/                     # RAG 知识库问答
 ├── sql/studypilot/                   # SQL 脚本（建表/菜单/更新）
 │   ├── init.sql                      # 建表脚本（3 张表）
 │   ├── menu.sql                      # 菜单与权限配置
@@ -181,7 +189,9 @@ pnpm dev
 
 ## AI 功能说明
 
-StudyPilot 集成了 4 项 AI 能力，全部基于 Spring AI ChatClient 调用 DeepSeek V4 Flash：
+StudyPilot 集成了 AI 能力，全部基于 Spring AI 调用 SiliconFlow 大模型：
+
+### 通用 AI 功能
 
 | AI 接口 | 功能 | 实现方式 |
 |---------|------|---------|
@@ -189,6 +199,25 @@ StudyPilot 集成了 4 项 AI 能力，全部基于 Spring AI ChatClient 调用 
 | POST /ai/generate-plan | 生成学习计划 | 要求 AI 返回 JSON，解析后自动创建计划和任务 |
 | GET /ai/daily-summary | 每日学习总结 | 查询当天学习记录 → 构建上下文 → AI 分析 |
 | GET /ai/advice | 智能学习建议 | 查询近 7 天/3 天数据 → 统计分析 → AI 建议 |
+
+### RAG 知识库问答
+
+StudyPilot 集成了 RAG（检索增强生成）能力，支持上传文档创建知识库，基于文档内容进行智能问答：
+
+| RAG 接口 | 功能 | 实现方式 |
+|----------|------|---------|
+| POST /rag/create | 创建知识库 | 创建向量数据库集合 |
+| DELETE /rag/delete | 删除知识库 | 删除集合及所有文档 |
+| POST /rag/document/upload | 上传文档 | Tika 解析 → 文本切片 → Embedding 向量化 → 存入 Milvus |
+| DELETE /rag/document/delete | 删除文档 | 删除文档及其向量数据 |
+| POST /rag/chat-stream | 流式问答 | 向量检索 → 构建上下文 → LLM 流式生成（SSE） |
+
+**支持的文档格式：** PDF、TXT、DOC、DOCX、MD
+
+**技术特点：**
+- 使用 BAAI/bge-large-zh-v1.5 进行中文文本向量化
+- SSE 流式输出，逐字显示答案
+- 异常处理完善，超时配置合理
 
 ## 数据库设计
 
@@ -209,6 +238,20 @@ study_plan (学习计划)        study_task (学习任务)        study_record (
                            └─────────────────────┘
 
 关联关系：study_plan 1 ──> N study_task 1 ──> N study_record
+
+RAG 知识库相关表（复用 RuoYi AI 模块）：
+ai_knowledge (知识库)        ai_knowledge_document (文档)   ai_knowledge_segment (文档片段)
+┌─────────────────────┐    ┌─────────────────────┐    ┌─────────────────────┐
+│ id (PK)             │    │ id (PK)             │    │ id (PK)             │
+│ name                │◄───│ knowledge_id (FK)   │◄───│ document_id (FK)    │
+│ description         │    │ name                │    │ content             │
+│ user_id             │    │ file_path           │    │ vector_id           │
+│ tenant_id           │    │ file_size           │    │ metadata            │
+└─────────────────────┘    │ status              │    └─────────────────────┘
+                           │ tenant_id           │
+                           └─────────────────────┘
+
+向量存储：Milvus（通过 Spring AI VectorStore 集成）
 ```
 
 > 详见 [ER 图](docs/er-diagram.html)
@@ -234,6 +277,12 @@ study_plan (学习计划)        study_task (学习任务)        study_record (
 | POST | /admin-api/studypilot/ai/generate-plan | AI 生成学习计划 |
 | GET | /admin-api/studypilot/ai/daily-summary | AI 每日总结 |
 | GET | /admin-api/studypilot/ai/advice | AI 智能建议 |
+| POST | /admin-api/studypilot/rag/create | 创建知识库 |
+| DELETE | /admin-api/studypilot/rag/delete | 删除知识库 |
+| GET | /admin-api/studypilot/rag/page | 分页查询知识库 |
+| POST | /admin-api/studypilot/rag/document/upload | 上传文档到知识库 |
+| DELETE | /admin-api/studypilot/rag/document/delete | 删除知识库文档 |
+| POST | /admin-api/studypilot/rag/chat-stream | RAG 流式问答 |
 
 ## License
 

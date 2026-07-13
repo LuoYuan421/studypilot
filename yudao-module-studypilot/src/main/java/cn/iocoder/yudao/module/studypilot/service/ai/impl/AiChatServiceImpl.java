@@ -239,12 +239,16 @@ public class AiChatServiceImpl implements AiChatService {
             if (parsed.get("tasks") instanceof List<?> taskList) {
                 List<Map<String, Object>> tasks = new ArrayList<>();
                 for (Object item : taskList) {
-                    if (item instanceof Map<?, ?> taskMap) {
+                    if (item instanceof Map) {
+                        @SuppressWarnings("unchecked")
+                        Map<String, Object> taskMap = (Map<String, Object>) item;
                         Map<String, Object> task = new HashMap<>();
-                        task.put("name", taskMap.getOrDefault("name", ""));
-                        task.put("description", taskMap.getOrDefault("description", ""));
-                        task.put("duration", taskMap.getOrDefault("duration", 0));
-                        task.put("dayIndex", taskMap.getOrDefault("dayIndex", 0));
+                        task.put("name", String.valueOf(taskMap.getOrDefault("name", "")));
+                        task.put("description", String.valueOf(taskMap.getOrDefault("description", "")));
+                        Object dur = taskMap.getOrDefault("duration", 0);
+                        task.put("duration", dur instanceof Number n ? n.intValue() : 0);
+                        Object day = taskMap.getOrDefault("dayIndex", 0);
+                        task.put("dayIndex", day instanceof Number n ? n.intValue() : 0);
                         tasks.add(task);
                     }
                 }

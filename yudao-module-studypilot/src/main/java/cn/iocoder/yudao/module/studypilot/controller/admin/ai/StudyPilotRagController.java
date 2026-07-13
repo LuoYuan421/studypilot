@@ -100,10 +100,17 @@ public class StudyPilotRagController {
     public ResponseEntity<StreamingResponseBody> ragChatStream(
             @Valid @RequestBody StudyPilotRagChatReqVO reqVO) {
         StreamingResponseBody stream = outputStream -> {
-            studyPilotRagService.ragChatStream(reqVO.getKnowledgeId(), reqVO.getQuestion(), outputStream);
+            try {
+                studyPilotRagService.ragChatStream(reqVO.getKnowledgeId(), reqVO.getQuestion(), outputStream);
+            } catch (Exception e) {
+                // 捕获所有异常，确保流能正常关闭
+                String errorMsg = "\n\n❌ 回答生成失败: " + e.getMessage();
+                outputStream.write(errorMsg.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                outputStream.flush();
+            }
         };
         return ResponseEntity.ok()
-                .contentType(new MediaType("text", "plain", StandardCharsets.UTF_8))
+                .contentType(new MediaType("text", "plain", java.nio.charset.StandardCharsets.UTF_8))
                 .body(stream);
     }
 }

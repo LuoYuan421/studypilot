@@ -224,7 +224,18 @@ public class StudyPilotRagServiceImpl implements StudyPilotRagService {
         searchReq.setTopK(DEFAULT_TOP_K);
         searchReq.setSimilarityThreshold(DEFAULT_SIMILARITY_THRESHOLD);
 
-        List<AiKnowledgeSegmentSearchRespBO> segments = aiKnowledgeSegmentService.searchKnowledgeSegment(searchReq);
+        List<AiKnowledgeSegmentSearchRespBO> segments;
+        try {
+            segments = aiKnowledgeSegmentService.searchKnowledgeSegment(searchReq);
+        } catch (Exception e) {
+            log.error("[ragChatStream][知识库({}) 向量检索失败]", knowledgeId, e);
+            String errorMsg = "向量检索失败，请检查知识库是否已正确索引: " + e.getMessage();
+            try {
+                outputStream.write(errorMsg.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                outputStream.flush();
+            } catch (IOException ignored) {}
+            return;
+        }
 
         // 3. 构建增强 Prompt
         String augmentedPrompt = buildRagPrompt(question, segments);
@@ -244,61 +255,70 @@ public class StudyPilotRagServiceImpl implements StudyPilotRagService {
         // 用闭锁等待流式完成，避免 Spring 提前关闭响应
         CountDownLatch latch = new CountDownLatch(1);
 
-        chatClient.prompt()
-                .system(systemPrompt)
-                .user(augmentedPrompt)
-                .stream()
-                .content()
-                .subscribe(
-                    chunk -> {
-                        try {
-                            buffer.append(chunk);
-                            String current = buffer.toString();
-                            boolean hasDelimiter = StrUtil.containsAny(current, SENTENCE_DELIMITERS);
-                            if ((hasDelimiter && current.length() >= MIN_FLUSH_LENGTH) || current.length() >= 50) {
-                                int flushEnd = -1;
-                                for (int i = current.length() - 1; i >= 0; i--) {
-                                    if (SENTENCE_DELIMITERS.indexOf(current.charAt(i)) >= 0) {
-                                        flushEnd = i + 1;
-                                        break;
+        try {
+            chatClient.prompt()
+                    .system(systemPrompt)
+                    .user(augmentedPrompt)
+                    .stream()
+                    .content()
+                    .subscribe(
+                        chunk -> {
+                            try {
+                                buffer.append(chunk);
+                                String current = buffer.toString();
+                                boolean hasDelimiter = StrUtil.containsAny(current, SENTENCE_DELIMITERS);
+                                if ((hasDelimiter && current.length() >= MIN_FLUSH_LENGTH) || current.length() >= 50) {
+                                    int flushEnd = -1;
+                                    for (int i = current.length() - 1; i >= 0; i--) {
+                                        if (SENTENCE_DELIMITERS.indexOf(current.charAt(i)) >= 0) {
+                                            flushEnd = i + 1;
+                                            break;
+                                        }
                                     }
+                                    String toSend;
+                                    if (flushEnd > 0) {
+                                        toSend = current.substring(0, flushEnd);
+                                        buffer.delete(0, flushEnd);
+                                    } else {
+                                        toSend = current;
+                                        buffer.setLength(0);
+                                    }
+                                    outputStream.write(toSend.getBytes(StandardCharsets.UTF_8));
+                                    outputStream.flush();
                                 }
-                                String toSend;
-                                if (flushEnd > 0) {
-                                    toSend = current.substring(0, flushEnd);
-                                    buffer.delete(0, flushEnd);
-                                } else {
-                                    toSend = current;
-                                    buffer.setLength(0);
-                                }
-                                outputStream.write(toSend.getBytes(StandardCharsets.UTF_8));
-                                outputStream.flush();
+                            } catch (IOException e) {
+                                // 客户端断开连接
                             }
-                        } catch (IOException e) {
-                            // 客户端断开连接
+                        },
+                        error -> {
+                            try {
+                                if (buffer.length() > 0) {
+                                    outputStream.write(buffer.toString().getBytes(StandardCharsets.UTF_8));
+                                    outputStream.flush();
+                                }
+                                outputStream.write(("\n\n❌ 回答生成失败: " + error.getMessage()).getBytes(StandardCharsets.UTF_8));
+                                outputStream.flush();
+                            } catch (IOException ignored) {}
+                            latch.countDown();
+                        },
+                        () -> {
+                            try {
+                                if (buffer.length() > 0) {
+                                    outputStream.write(buffer.toString().getBytes(StandardCharsets.UTF_8));
+                                    outputStream.flush();
+                                }
+                            } catch (IOException ignored) {}
+                            latch.countDown();
                         }
-                    },
-                    error -> {
-                        try {
-                            if (buffer.length() > 0) {
-                                outputStream.write(buffer.toString().getBytes(StandardCharsets.UTF_8));
-                                outputStream.flush();
-                            }
-                            outputStream.write(("\n\n❌ 回答生成失败: " + error.getMessage()).getBytes(StandardCharsets.UTF_8));
-                            outputStream.flush();
-                        } catch (IOException ignored) {}
-                        latch.countDown();
-                    },
-                    () -> {
-                        try {
-                            if (buffer.length() > 0) {
-                                outputStream.write(buffer.toString().getBytes(StandardCharsets.UTF_8));
-                                outputStream.flush();
-                            }
-                        } catch (IOException ignored) {}
-                        latch.countDown();
-                    }
-                );
+                    );
+        } catch (Exception e) {
+            log.error("[ragChatStream][知识库({}) LLM 流式调用失败]", knowledgeId, e);
+            try {
+                outputStream.write(("\n\n❌ 回答生成失败: " + e.getMessage()).getBytes(StandardCharsets.UTF_8));
+                outputStream.flush();
+            } catch (IOException ignored) {}
+            latch.countDown();
+        }
 
         // 等待流式完成（最长 180 秒）
         try {
